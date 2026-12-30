@@ -23,3 +23,17 @@
 
 `/std:c++23` is added with `add_compile_options`; `CMAKE_CXX_STANDARD` stays unset so CMake
 cannot substitute `/std:c++latest` or `/std:c++23preview`.
+
+## Stage 1: locked memory and DRAM access (CI run 52710201137)
+
+| Measurement on `windows-2025-vs2026` | Result |
+|---|---|
+| Locked | 256 MiB of 256 MiB |
+| Logical processors | 4, one group |
+| Streaming write | 24.6 GiB/s |
+| Read | 35.5 GiB/s |
+
+- Failure path: an impossible size fails at `reserve` with an error code; a stop request fails at
+  `cancelled`. A shortfall keeps the locked part; below 64 MiB it fails at `lock`.
+- Unverified: locking without elevation (the runner is elevated), the largest lockable size,
+  more than one processor group, throughput on physical hardware.
