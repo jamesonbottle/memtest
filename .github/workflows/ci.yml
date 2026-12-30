@@ -1,0 +1,86 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: microsoft/vcpkg
+          ref: 5b8ceba742fd2e081353562aa736febf128e939e
+          path: .vcpkg
+          fetch-depth: 0
+
+      - name: Set up toolchain
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64 -winsdk=10.0.26100.0 -vcvars_ver=14.52'
+          foreach ($name in 'PATH', 'INCLUDE', 'LIB', 'LIBPATH') {
+            "$name=$([Environment]::GetEnvironmentVariable($name))" >> $env:GITHUB_ENV
+          }
+          "VCPKG_ROOT=$env:GITHUB_WORKSPACE\.vcpkg" >> $env:GITHUB_ENV
+          & "$env:GITHUB_WORKSPACE\.vcpkg\bootstrap-vcpkg.bat" -disableMetrics
+          if ($LASTEXITCODE -ne 0) { throw 'vcpkg bootstrap failed' }
+          if ((cmake --version)[0] -ne 'cmake version 4.5.0') { throw "unexpected $((cmake --version)[0])" }
+
+      - name: Lint format
+        run: |
+          $format = "$env:ProgramFiles\LLVM\bin\clang-format.exe"
+          & $format --version
+          & $format --dry-run --Werror (git ls-files '*.cpp' '*.hpp')
+          if ($LASTEXITCODE -ne 0) { throw 'format check failed' }
+
+      - name: Lint analyze
+        run: |
+          cmake --preset analyze
+          if ($LASTEXITCODE -ne 0) { throw 'configure failed' }
+          cmake --build --preset analyze
+          if ($LASTEXITCODE -ne 0) { throw 'analysis failed' }
+
+      - name: Test
+        run: |
+          cmake --preset debug
+          if ($LASTEXITCODE -ne 0) { throw 'configure failed' }
+          cmake --build --preset debug
+          if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+          ctest --preset debug
+          if ($LASTEXITCODE -ne 0) { throw 'tests failed' }
+
+      - name: Release build
+        run: |
+          cmake --preset release
+          if ($LASTEXITCODE -ne 0) { throw 'configure failed' }
+          cmake --build --preset release --verbose | Tee-Object build.log
+          if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+          if (-not (Select-String -Path build.log -SimpleMatch '/std:c++23 ' -Quiet)) { throw '/std:c++23 missing' }
+          if (Select-String -Path build.log -Pattern '/std:c\+\+(latest|23preview)' -Quiet) { throw 'preview language mode' }
+
+      - name: Run and check
+        run: |
+          $exe = 'build/release/memtest.exe'
+          if (-not (dumpbin /headers $exe | Select-String -SimpleMatch '8664 machine (x64)' -Quiet)) { throw 'not x64' }
+          $process = Start-Process $exe -PassThru
+          $deadline = (Get-Date).AddSeconds(30)
+          while ($process.MainWindowHandle -eq 0 -and (Get-Date) -lt $deadline) {
+            Start-Sleep -Milliseconds 200
+            $process.Refresh()
+          }
+          if ($process.MainWindowHandle -eq 0) { $process.Kill(); throw 'no window' }
+          $null = $process.CloseMainWindow()
+          if (-not $process.WaitForExit(10000)) { $process.Kill(); throw 'did not close' }
+          if ($process.ExitCode -ne 0) { throw "exit code $($process.ExitCode)" }
