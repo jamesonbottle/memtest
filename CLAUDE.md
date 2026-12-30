@@ -8,7 +8,7 @@ memtest - user-mode memory tester. C++23, Win32 UI, Windows x64 only.
 
 ### Project
 - In scope - features below, staged plan below
-- Out of scope - x86, ARM64, ARM64EC, other OSes, drivers, elevation, AWE, large pages, ECC/WHEA reading, temperature or SPD reading, installer
+- Out of scope - x86, ARM64, ARM64EC, other OSes, drivers, AWE, large pages, ECC/WHEA reading, temperature or SPD reading, installer
 - Minimum OS - Windows 10 1803 x64
 
 ## Dependencies
@@ -21,7 +21,7 @@ memtest - user-mode memory tester. C++23, Win32 UI, Windows x64 only.
 
 ### Project
 - Runtime - C++23 standard library and Win32 only
-- Tests - Catch2 v3 (BSL-1.0; 3.16.1 seen 2026-10), vcpkg manifest with `builtin-baseline`; needs approval
+- Tests - Catch2 v3 (BSL-1.0; 3.16.1 seen 2026-10), vcpkg manifest with `builtin-baseline`; approved 2026-12-30
 - Toolchain - MSVC Build Tools 14.52, Visual Studio 2026 18.12 (or LTSC 18.11), CMake
 - Exact CMake, Windows SDK, vcpkg baseline, Catch2 pins - set in Stage 0
 - Custom PRNG and hash - `<random>` engines lack O(1) indexed access; distributions and `std::hash` are not stable across implementations
@@ -112,7 +112,7 @@ One `Config` struct. Overrides come from the command line and UI only. Pattern b
 - Known risks - record, never hide
 
 ### Project
-- Elevation - none
+- Elevation - allowed for operations that need admin rights; request only when needed; record each reason in `docs/decisions.md`; manifest stays `asInvoker`
 - Input - command line and edit fields are range-checked
 - Log - under `%LOCALAPPDATA%\memtest\` via `SHGetKnownFolderPath`; `--log` overrides
 
@@ -150,9 +150,9 @@ Test status   State: <state>, loop <n>, <test>
 | `--seed N` | run seed, decimal or `0x` hex; random if absent |
 | `--start-loop N` | first loop, default 1 |
 | `--hammer` | add the hammer test |
-| `--run` | start at once (proposed, for CI) |
-| `--loops N` | exit after N loops: 0 pass, 1 errors, 2 cannot run (proposed, for CI) |
-| `--log PATH` | log file (proposed, for CI) |
+| `--run` | start at once (for CI) |
+| `--loops N` | exit after N loops: 0 pass, 1 errors, 2 cannot run (for CI) |
+| `--log PATH` | log file (for CI) |
 
 ## Features
 
@@ -400,10 +400,11 @@ a = i mod 2. Victim lane v, other 31 lanes are aggressors.
 - API signatures - verify against current docs; no guessing
 - Unverified items, missed targets - report plainly
 
-### Needs approval
+### Approved 2026-12-30
 - Catch2 and vcpkg (new dependency)
 - `--run`, `--loops`, `--log` (additions for the CI run step)
 - 512 MiB held back instead of literally all free memory
+- Elevation where an operation needs it
 
 ### Open verify items
 - Working-set increase and `VirtualLock` limit without elevation
