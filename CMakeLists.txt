@@ -36,6 +36,8 @@ if(BUILD_TESTING)
     tests/platform_test.cpp
     tests/seeds_test.cpp
     tests/line_order_test.cpp
+    tests/layout_test.cpp
+    tests/coverage_test.cpp
     src/platform/locked_region.cpp src/platform/processors.cpp)
   target_link_libraries(memtest_tests PRIVATE memtest_options Catch2::Catch2WithMain)
   catch_discover_tests(memtest_tests)
