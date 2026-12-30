@@ -70,6 +70,11 @@ jobs:
           if (-not (Select-String -Path build.log -SimpleMatch '/std:c++23 ' -Quiet)) { throw '/std:c++23 missing' }
           if (Select-String -Path build.log -Pattern '/std:c\+\+(latest|23preview)' -Quiet) { throw 'preview language mode' }
 
+      - name: Release measurements
+        run: |
+          & build/release/memtest_tests.exe "memory is locked and measured"
+          if ($LASTEXITCODE -ne 0) { throw 'measurement failed' }
+
       - name: Disassembly check
         run: |
           $obj = Get-ChildItem -Recurse build/release -Filter kernels_test.cpp.obj

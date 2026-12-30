@@ -30,7 +30,9 @@ include(CTest)
 if(BUILD_TESTING)
   find_package(Catch2 3.16.1 EXACT CONFIG REQUIRED)
   include(Catch)
-  add_executable(memtest_tests tests/config_test.cpp tests/kernels_test.cpp)
+  add_executable(memtest_tests
+    tests/config_test.cpp tests/kernels_test.cpp tests/platform_test.cpp
+    src/platform/locked_region.cpp src/platform/processors.cpp)
   target_link_libraries(memtest_tests PRIVATE memtest_options Catch2::Catch2WithMain)
   catch_discover_tests(memtest_tests)
 endif()

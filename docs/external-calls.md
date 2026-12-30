@@ -14,3 +14,7 @@ Every OS call and intrinsic the program uses.
 | `_mm_stream_si64`, `_mm_stream_si128` | intrinsic | `kernels/x64_ops.hpp` | streaming stores |
 | `_mm_clflush`, `_mm_clflushopt`, `_mm_mfence` | intrinsic | `kernels/x64_ops.hpp` | flush and fence |
 | `__movsb`, `_ReadWriteBarrier` | intrinsic | `kernels/x64_ops.hpp` | copy and compiler ordering |
+| `VirtualAlloc`, `VirtualLock`, `VirtualFree` | kernel32 | `platform/locked_region.cpp` | region |
+| `SetProcessWorkingSetSizeEx`, `GetCurrentProcess`, `GetLastError` | kernel32 | `platform/locked_region.cpp` | lock quota and errors |
+| `GetLogicalProcessorInformationEx` | kernel32 | `platform/processors.cpp` | processors of all groups |
+| `SetThreadGroupAffinity`, `GetCurrentThread` | kernel32 | `platform/processors.cpp` | pinning |
