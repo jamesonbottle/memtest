@@ -70,6 +70,14 @@ jobs:
           if (-not (Select-String -Path build.log -SimpleMatch '/std:c++23 ' -Quiet)) { throw '/std:c++23 missing' }
           if (Select-String -Path build.log -Pattern '/std:c\+\+(latest|23preview)' -Quiet) { throw 'preview language mode' }
 
+      - name: Disassembly check
+        run: |
+          $obj = Get-ChildItem -Recurse build/release -Filter kernels_test.cpp.obj
+          $asm = dumpbin /disasm $obj.FullName
+          foreach ($instruction in 'movnti', 'movntdq', 'clflush', 'clflushopt', 'mfence', 'rep movs') {
+            if (-not ($asm | Select-String -Pattern "\b$instruction\b" -Quiet)) { throw "$instruction missing" }
+          }
+
       - name: Run and check
         run: |
           $exe = 'build/release/memtest.exe'
